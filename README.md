@@ -80,7 +80,7 @@ CSS `font` shorthand before calling in.
 - `fill-rect` / `stroke-rect` / `clear-rect`.
 - **`fill-text`** via scribe shaping + glyph coverage; `measure-text`.
 - Nearest-neighbour `draw-image` (translate + scale).
-- Self-test (`inspect/self-test.lisp`): 12 checks, all green.
+- Self-test (`inspect/self-test.lisp`, run by `bin/test`): 19 checks, all green.
 
 ## Deferred
 
@@ -93,8 +93,12 @@ CSS `font` shorthand before calling in.
 
 ## Run the tests
 
+```sh
+bin/test        # offline, a few seconds; exits 0 only if every check passed
 ```
-sbcl --script inspect/self-test.lisp
-```
+
+`bin/test` is a Lisp file that runs on `$LISP` (default `sbcl`): `LISP=modus bin/test`.
+It finds scribe and its siblings beside this checkout, as in the workspace.  In a
+running image, `(asdf:test-system "gesso")` is the same suite without a process.
 
 Pure Common Lisp. No FFI.

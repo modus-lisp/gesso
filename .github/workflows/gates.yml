@@ -11,6 +11,11 @@ on: [push, pull_request]
 jobs:
   gates:
     runs-on: ubuntu-latest
+    # A hang is a failure, not a 6-hour run.
+    timeout-minutes: 15
+    # The Lisp every step and every bin/ command runs on.
+    env:
+      LISP: sbcl
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +36,11 @@ jobs:
       # QUICKLISP, for the third-party libraries named in the .asd files.  On a
       # developer machine ~/.sbclrc has loaded these before any gate runs, which is why
       # the suite passed everywhere except on a machine with nothing.
+      #
+      # The list is every non-sibling, non-contrib dependency in the .asd files of gesso
+      # and its siblings' main systems -- today that is none (chipz and salza2 are only
+      # cram's test oracles, which this suite does not load).  The install stays so that
+      # adding one is a single `ql:quickload' line after the loop, not a new step.
       - name: Quicklisp dependencies
         run: |
           # RETRIED, because this is the one step that reaches the network and a
@@ -41,17 +51,12 @@ jobs:
           for attempt in 1 2 3; do
             rm -rf ~/quicklisp
             curl -sSLo /tmp/quicklisp.lisp https://beta.quicklisp.org/quicklisp.lisp || { sleep 5; continue; }
-            sbcl --non-interactive --load /tmp/quicklisp.lisp \
+            $LISP --non-interactive --load /tmp/quicklisp.lisp \
                  --eval '(quicklisp-quickstart:install :path "~/quicklisp/")' \
                  --eval '(ql-util:without-prompting (ql:add-to-init-file))' && break
             echo "quicklisp install attempt $attempt failed; retrying"
             sleep 10
           done
-          sbcl --non-interactive --eval '(ql:quickload (list :chipz :salza2))'
-      - name: Self-test
+      - name: Tests
         working-directory: gesso
-        # ASDF wants an ABSOLUTE registry root; github.workspace is the
-        # directory holding this checkout and any siblings.
-        env:
-          CL_SOURCE_REGISTRY: '(:source-registry (:tree "${{ github.workspace }}/") (:exclude "vendor") (:exclude "deps") :inherit-configuration)'
-        run: sbcl --dynamic-space-size 3072 --non-interactive --eval '(require :asdf)' --load inspect/self-test.lisp
+        run: bin/test

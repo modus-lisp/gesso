@@ -20,4 +20,12 @@ The drawing engine behind an HTML canvas 2D context.  No FFI, no Cairo, no Skia.
      (:file "raster")     ; contour -> coverage -> canvas (fill blitter)
      (:file "stroke")     ; stroke a polyline into a fill outline
      (:file "text")       ; fillText through scribe shaping + glyph raster
-     (:file "context"))))) ; the stateful 2D context (the canvas API surface)
+     (:file "context")))) ; the stateful 2D context (the canvas API surface)
+  :in-order-to ((test-op (test-op "gesso/test"))))
+
+(asdf:defsystem :gesso/test
+  :description "gesso's self-test: the 2D pipeline end to end, offline (bin/test)."
+  :depends-on ("gesso")
+  :components ((:module "inspect" :components ((:file "self-test"))))
+  ;; RUN signals an error on a failure: test-op ignores what PERFORM returns.
+  :perform (test-op (o c) (uiop:symbol-call :gesso.self-test :run)))
